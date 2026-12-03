@@ -394,45 +394,29 @@
                 </div>
                 <div>
                     <h3 class="text-lg font-bold text-slate-900">Conectar API Shopee Afiliados</h3>
-                    <p class="text-xs text-slate-500">Sincronização segura via OAuth + API oficial V2</p>
+                    <p class="text-xs text-slate-500">Conexão direta com a API Open de Afiliados</p>
                 </div>
             </div>
 
             <!-- Abas do Modal -->
             <div class="flex bg-slate-100 p-1 rounded-2xl text-xs font-semibold">
-                <button id="tab-api-btn" class="flex-1 py-2 rounded-xl bg-white shadow-xs text-slate-900 transition-all">🔐 OAuth Shopee</button>
+                <button id="tab-api-btn" class="flex-1 py-2 rounded-xl bg-white shadow-xs text-slate-900 transition-all">🔄 Sincronizar</button>
                 <button id="tab-json-btn" class="flex-1 py-2 rounded-xl text-slate-500 hover:text-slate-900 transition-all">📋 Importar JSON</button>
             </div>
-            <!-- Conteúdo Aba 1: OAuth e sincronização via backend seguro -->
+            <!-- Conteúdo Aba 1: sincronização via backend seguro -->
             <form id="shopee-api-form" class="space-y-4">
-                <div class="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs leading-relaxed text-emerald-900">
-                    <strong>Credenciais do afiliado:</strong> informe os dados fornecidos pela Shopee. Eles serão enviados somente ao backend por HTTPS e não serão salvos no navegador.
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">URL da API disponibilizada pela Shopee</label>
-                    <input type="url" id="shopee-api-url" value="https://openplatform.shopee.com.br" placeholder="https://openplatform.shopee.com.br" autocomplete="url" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:ring-2 focus:ring-shopee-500 outline-none">
-                    <p class="text-[10px] text-slate-500 mt-1">Use a URL base oficial da região da sua conta de afiliado.</p>
+                <div id="backend-status-box" class="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+                    Verificando o servidor...
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">AppID / Partner ID</label>
-                        <input type="text" id="shopee-partner-id" placeholder="Ex.: 123456789" autocomplete="username" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:ring-2 focus:ring-shopee-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Senha / Partner Key</label>
-                        <input type="password" id="shopee-partner-key" placeholder="Senha ou chave fornecida pela Shopee" autocomplete="current-password" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:ring-2 focus:ring-shopee-500 outline-none">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Região</label>
-                        <select id="shopee-region" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:ring-2 focus:ring-shopee-500 outline-none">
-                            <option value="br" selected>Brasil</option>
-                            <option value="global">Global</option>
-                        </select>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Senha do painel</label>
+                        <input type="password" id="dashboard-password" placeholder="A senha que você criou na Vercel" autocomplete="current-password" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:ring-2 focus:ring-shopee-500 outline-none">
+                        <label class="flex items-center gap-1.5 mt-1.5 text-[10.5px] text-slate-500">
+                            <input type="checkbox" id="remember-password" checked class="accent-orange-500">
+                            Lembrar neste aparelho e sincronizar ao abrir
+                        </label>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Período de vendas</label>
@@ -446,10 +430,6 @@
                     </div>
                 </div>
 
-                <button type="button" id="authorize-shopee-btn" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-xs transition-all">
-                    Autorizar conta de afiliado Shopee
-                </button>
-
                 <button type="submit" id="sync-shopee-btn" class="w-full py-3 bg-shopee-500 hover:bg-shopee-600 active:bg-shopee-700 text-white font-bold rounded-2xl text-xs transition-all shadow-md shadow-shopee-500/20 flex items-center justify-center gap-2">
                     <span id="sync-btn-spinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                     <span id="sync-btn-text">Sincronizar vendas Shopee</span>
@@ -461,7 +441,7 @@
             </form>
 
             <div id="shopee-json-form" class="hidden space-y-3">
-                <p class="text-xs text-slate-500">Cole uma resposta JSON da API oficial V2 `get_conversion_report` para processar diretamente.</p>
+                <p class="text-xs text-slate-500">Cole uma resposta JSON da consulta `conversionReport` da API de Afiliados para processar diretamente.</p>
                 <textarea id="shopee-json-input" rows="6" placeholder='{"ok":true,"nodes":[{"orderId":"260813A1B2C","purchaseTime":1723550000,"subId":"instagram_bio","itemQty":2,"totalCommission":45.90,"orderStatus":"Completed"}]}' class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono focus:ring-2 focus:ring-shopee-500 outline-none"></textarea>
                 
                 <button type="button" id="import-json-btn" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-xs transition-all">
@@ -476,7 +456,7 @@
                     Conexão segura com o backend da API oficial Shopee
                 </p>
                 <p class="text-[10.5px] leading-relaxed text-slate-600 bg-emerald-50/80 p-2.5 rounded-xl border border-emerald-200/60">
-                    As credenciais e assinaturas ficam no backend. O navegador nunca recebe o App Secret, evitando exposição de credenciais e problemas de CORS.
+                    O App ID e o Secret da Shopee ficam guardados só no servidor (Vercel). O navegador nunca recebe o Secret, e a senha do painel impede que outras pessoas vejam suas comissões.
                 </p>
             </div>
 
@@ -540,10 +520,10 @@
         const demoShopeeBtn = document.getElementById('demo-shopee-btn');
         const importJsonBtn = document.getElementById('import-json-btn');
         const shopeeJsonInput = document.getElementById('shopee-json-input');
-        const authorizeShopeeBtn = document.getElementById('authorize-shopee-btn');
-        const shopeeApiUrlInput = document.getElementById('shopee-api-url');
-        const shopeePartnerIdInput = document.getElementById('shopee-partner-id');
-        const shopeePartnerKeyInput = document.getElementById('shopee-partner-key');
+        const dashboardPasswordInput = document.getElementById('dashboard-password');
+        const rememberPasswordInput = document.getElementById('remember-password');
+        const backendStatusBox = document.getElementById('backend-status-box');
+        const PASSWORD_STORAGE_KEY = 'painel_senha';
 
         // Controles de Gráfico e Paginação
         const chartLimitSelect = document.getElementById('chart-limit-select');
@@ -563,16 +543,13 @@
         let currentPage = 1;
         const pageSize = 15;
 
-        window.addEventListener('DOMContentLoaded', () => {
-            checkShopeeStatus();
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('shopee') === 'connected') {
-                showNotification('Loja Shopee autorizada. Agora sincronize as vendas.', 'success');
-                window.history.replaceState({}, document.title, window.location.pathname);
-            }
-            if (params.get('shopee') === 'error') {
-                showNotification('A autorização da Shopee não foi concluída.', 'error');
-                window.history.replaceState({}, document.title, window.location.pathname);
+        window.addEventListener('DOMContentLoaded', async () => {
+            const savedPassword = localStorage.getItem(PASSWORD_STORAGE_KEY);
+            if (savedPassword) dashboardPasswordInput.value = savedPassword;
+            const status = await checkShopeeStatus();
+            // Conexão automática: se a senha já está salva, sincroniza ao abrir o painel.
+            if (status?.configured && savedPassword) {
+                syncShopee({ days: parseInt(document.getElementById('shopee-date-range').value, 10), silent: true });
             }
         });
 
@@ -610,7 +587,6 @@
             shopeeApiForm.classList.add('hidden');
         });
 
-        authorizeShopeeBtn.addEventListener('click', startShopeeOAuth);
         shopeeApiForm.addEventListener('submit', handleShopeeApiSync);
         demoShopeeBtn.addEventListener('click', simulateShopeeSync);
         importJsonBtn.addEventListener('click', handleShopeeJsonImport);
@@ -644,85 +620,93 @@
             shopeeModal.children[0].classList.remove('scale-100');
             shopeeModal.children[0].classList.add('scale-95');
         }
-        function getShopeeCredentialsFromForm() {
-            return {
-                apiUrl: shopeeApiUrlInput.value.trim(),
-                partnerId: shopeePartnerIdInput.value.trim(),
-                partnerKey: shopeePartnerKeyInput.value,
-                region: document.getElementById('shopee-region').value
-            };
-        }
+        const isStaticHost = () => /github\.io$/i.test(window.location.hostname) || window.location.protocol === 'file:';
 
-        async function startShopeeOAuth() {
-            try {
-                const response = await fetch('/api/shopee/auth-url', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(getShopeeCredentialsFromForm())
-                });
-                const result = await response.json();
-                if (!response.ok || !result.ok || !result.url) {
-                    throw new Error(result.error || 'Backend Shopee indisponível.');
-                }
-                window.location.assign(result.url);
-            } catch (err) {
-                showNotification(`Não foi possível iniciar a autorização: ${err.message}`, 'error');
-            }
+        function setBackendStatus(html, tone = 'slate') {
+            const tones = {
+                slate: 'border-slate-200 bg-slate-50 text-slate-700',
+                green: 'border-emerald-200 bg-emerald-50/80 text-emerald-900',
+                red: 'border-red-200 bg-red-50 text-red-800',
+                amber: 'border-amber-200 bg-amber-50 text-amber-900'
+            };
+            backendStatusBox.className = `rounded-2xl border p-3 text-xs leading-relaxed ${tones[tone] || tones.slate}`;
+            backendStatusBox.innerHTML = html;
         }
 
         async function checkShopeeStatus() {
             try {
-                const response = await fetch('/api/shopee/status');
+                const response = await fetch('api/shopee/status', { cache: 'no-store' });
                 const result = await response.json();
-                if (result.connected) {
-                    statusBadge.classList.remove('hidden');
-                    statusBadgeText.textContent = `Shopee conectada (${result.accountId})`;
-                    fileNameElement.textContent = 'Loja Shopee autorizada; pronta para sincronizar';
+                if (!result.backend) throw new Error('sem backend');
+                if (!result.configured || !result.passwordConfigured) {
+                    setBackendStatus('<strong>Servidor no ar, mas falta configurar:</strong> cadastre SHOPEE_APP_ID, SHOPEE_SECRET e DASHBOARD_PASSWORD nas variáveis de ambiente da Vercel e faça um novo deploy.', 'amber');
+                    return result;
                 }
+                setBackendStatus('<strong>Servidor pronto.</strong> Digite a senha do painel e clique em sincronizar.', 'green');
+                statusBadge.classList.remove('hidden');
+                statusBadgeText.textContent = 'API Shopee pronta';
+                return result;
             } catch (_) {
-                // A tela continua funcional para CSV/demonstração mesmo sem backend.
+                setBackendStatus(isStaticHost()
+                    ? '<strong>Esta página está no GitHub Pages, que não roda o servidor.</strong> Abra o painel pelo endereço da Vercel para sincronizar com a Shopee. Aqui você ainda pode importar CSV.'
+                    : '<strong>Servidor indisponível.</strong> Verifique se o deploy na Vercel terminou sem erros.', 'red');
+                return null;
             }
         }
 
-        async function handleShopeeApiSync(e) {
-            e.preventDefault();
-            const days = parseInt(document.getElementById('shopee-date-range').value, 10);
-            const credentials = getShopeeCredentialsFromForm();
-            const region = credentials.region;
+        async function syncShopee({ days, silent = false }) {
+            const password = dashboardPasswordInput.value;
+            if (!password) {
+                showNotification('Digite a senha do painel.', 'error');
+                return;
+            }
 
             syncBtnSpinner.classList.remove('hidden');
             syncBtnText.textContent = 'Sincronizando com a Shopee...';
             syncShopeeBtn.disabled = true;
+            if (silent) showNotification('Atualizando comissões da Shopee...', 'info');
 
             try {
-                const response = await fetch('/api/shopee/sync', {
+                const response = await fetch('api/shopee/sync', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ...credentials, days, region })
+                    headers: { 'Content-Type': 'application/json', 'x-dashboard-password': password },
+                    body: JSON.stringify({ days })
                 });
-                const result = await response.json();
+                const result = await response.json().catch(() => ({}));
+                if (response.status === 401) localStorage.removeItem(PASSWORD_STORAGE_KEY);
                 if (!response.ok || !result.ok) {
-                    throw new Error(result.error || 'A API Shopee retornou um erro.');
+                    throw new Error(result.error || `Servidor respondeu ${response.status}.`);
                 }
 
+                if (rememberPasswordInput.checked) localStorage.setItem(PASSWORD_STORAGE_KEY, password);
+                else localStorage.removeItem(PASSWORD_STORAGE_KEY);
+
                 const nodes = result.nodes || [];
-                parseShopeeNodesToDataStore(nodes, `Shopee API oficial V2 (${nodes.length} vendas)`);
+                const updatedAt = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+                parseShopeeNodesToDataStore(nodes, `API Shopee · últimos ${result.period?.days || days} dias · atualizado ${updatedAt}`);
+                statusBadge.classList.remove('hidden');
+                statusBadgeText.textContent = `Shopee sincronizada ${updatedAt}`;
                 showNotification(
                     nodes.length > 0
-                        ? `Sincronização concluída: ${nodes.length} vendas importadas.`
+                        ? `Sincronização concluída: ${nodes.length} itens vendidos importados.`
                         : 'A API respondeu, mas não encontrou vendas no período.',
                     nodes.length > 0 ? 'success' : 'info'
                 );
                 closeShopeeModal();
-                checkShopeeStatus();
             } catch (err) {
                 console.warn('Shopee sync error:', err);
                 showNotification(`Falha na sincronização: ${err.message}`, 'error');
+                if (silent) openShopeeModal();
             } finally {
                 syncBtnSpinner.classList.add('hidden');
                 syncBtnText.textContent = 'Sincronizar vendas Shopee';
                 syncShopeeBtn.disabled = false;
             }
+        }
+
+        function handleShopeeApiSync(e) {
+            e.preventDefault();
+            syncShopee({ days: parseInt(document.getElementById('shopee-date-range').value, 10) });
         }
 
         function parseShopeeNodesToDataStore(nodes, sourceTitle) {
@@ -731,7 +715,7 @@
             const mapStatus = (st) => {
                 const statusUpper = String(st || '').toUpperCase();
                 if (statusUpper.includes('CANCEL') || statusUpper.includes('REFUND') || statusUpper.includes('INVALID')) return 'Cancelado';
-                if (statusUpper.includes('PENDING')) return 'Pendente';
+                if (statusUpper.includes('PENDING') || statusUpper.includes('UNPAID')) return 'Pendente';
                 return 'Concluído';
             };
 

@@ -1,11 +1,10 @@
 {
-  "name": "shopee-analytics-corrigido",
-  "version": "1.0.0",
+  "name": "comissao-shopee",
+  "version": "2.0.0",
   "private": true,
-  "description": "Painel de comissões com integração segura à Shopee Open API V2",
-  "main": "server.js",
+  "description": "Painel de comissões conectado à API de Afiliados da Shopee",
   "scripts": {
-    "start": "node server.js"
+    "dev": "node dev-server.js"
   },
   "engines": {
     "node": ">=18"

@@ -1,5 +1,6 @@
 // POST /api/shopee/sync — busca as conversões na API de Afiliados da Shopee.
-// Corpo: { "days": 30 }   Cabeçalho: x-dashboard-password
+// Corpo: { "startDate": "2026-12-02", "endDate": "2026-12-02" } ou { "days": 30 }
+// Cabeçalho: x-dashboard-password
 const { checkPassword, getCredentials } = require('../../lib/auth');
 const { fetchConversions, toDashboardRows } = require('../../lib/shopee');
 
@@ -17,14 +18,19 @@ module.exports = async (req, res) => {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const result = await fetchConversions({ appId, secret, days: body.days });
+    const result = await fetchConversions({
+      appId, secret, days: body.days, startDate: body.startDate, endDate: body.endDate,
+    });
     const nodes = toDashboardRows(result.nodes);
     return res.status(200).json({
       ok: true,
       nodes,
       count: nodes.length,
       conversions: result.nodes.length,
-      period: { start: result.start, end: result.end, days: result.days },
+      period: {
+        start: result.start, end: result.end, days: result.days,
+        startDate: result.startDate || null, endDate: result.endDate || null,
+      },
     });
   } catch (error) {
     console.error('Erro na API Shopee:', error.message);

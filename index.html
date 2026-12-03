@@ -836,7 +836,8 @@
             const mapStatus = (st) => {
                 const statusUpper = String(st || '').toUpperCase();
                 if (statusUpper.includes('CANCEL') || statusUpper.includes('REFUND') || statusUpper.includes('INVALID')) return 'Cancelado';
-                if (statusUpper.includes('PENDING') || statusUpper.includes('UNPAID')) return 'Pendente';
+                if (statusUpper.includes('UNPAID')) return 'Não pago';
+                if (statusUpper.includes('PENDING')) return 'Pendente';
                 return 'Concluído';
             };
 
@@ -1172,7 +1173,7 @@
             pageData.forEach(item => {
                 const row = document.createElement('tr');
                 const formattedCommission = Number(item.commission).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                const isCancelled = String(item.orderStatus).toLowerCase().includes('cancel');
+                const isCancelled = /cancel|n[ãa]o pago|unpaid/i.test(String(item.orderStatus));
 
                 row.className = 'hover:bg-slate-50/80 transition-colors';
                 row.innerHTML = `
@@ -1194,11 +1195,15 @@
 
         function calculateTotals(data) {
             const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const isUnpaidItem = (item) => /n[ãa]o pago|unpaid/i.test(String(item.orderStatus));
             const isCancelledItem = (item) => String(item.orderStatus).toLowerCase().includes('cancel');
-            const validItems = data.filter(item => !isCancelledItem(item));
-            const cancelledItems = data.filter(isCancelledItem);
+            const isExcluded = (item) => isCancelledItem(item) || isUnpaidItem(item);
+            const validItems = data.filter(item => !isExcluded(item));
+            const cancelledItems = data.filter(isExcluded);
+            const unpaidOrders = new Set(data.filter(isUnpaidItem).map(item => item.orderId)).size;
 
-            // Itens cancelados NÃO entram na comissão total (igual ao painel da Shopee).
+            // Cancelados e "Não pago" NÃO entram na comissão total: no relatório
+            // da Shopee eles aparecem com comissão R$ 0.
             const totalCommission = validItems.reduce((sum, item) => sum + Number(item.commission), 0);
             const pendingCommission = validItems
                 .filter(item => String(item.orderStatus).toLowerCase().includes('pendente'))
@@ -1206,15 +1211,16 @@
             const cancelledCommission = cancelledItems.reduce((sum, item) => sum + Number(item.commission), 0);
             const totalQuantity = validItems.reduce((sum, item) => sum + Number(item.quantity), 0);
             const totalOrders = new Set(validItems.map(item => item.orderId)).size;
-            const cancelledOrders = new Set(cancelledItems.map(item => item.orderId)).size;
+            const cancelledOrders = new Set(data.filter(isCancelledItem).map(item => item.orderId)).size;
 
             totalValueElement.textContent = brl(totalCommission);
             totalQuantityElement.textContent = totalQuantity.toLocaleString('pt-BR');
             totalOrdersElement.textContent = totalOrders.toLocaleString('pt-BR');
             cancelledOrdersElement.textContent = cancelledOrders.toLocaleString('pt-BR');
+            const unpaidText = unpaidOrders > 0 ? ` · +${unpaidOrders} não pagos` : '';
             cancelledValueLabel.textContent = cancelledCommission > 0
-                ? `${brl(cancelledCommission)} fora do total`
-                : 'Pedidos estornados';
+                ? `${brl(cancelledCommission)} fora do total${unpaidText}`
+                : `Pedidos estornados${unpaidText}`;
 
             const avgComm = totalOrders > 0 ? (totalCommission / totalOrders) : 0;
             avgCommissionLabel.textContent = pendingCommission > 0

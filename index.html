@@ -257,7 +257,7 @@
                     </div>
                     <div>
                         <p id="cancelled-orders" class="text-2xl sm:text-3xl font-black text-red-600 tracking-tight">0</p>
-                        <span class="text-[11px] text-red-500/80 font-medium mt-1 inline-block">Pedidos estornados</span>
+                        <span id="cancelled-value-label" class="text-[11px] text-red-500/80 font-medium mt-1 inline-block">Pedidos estornados</span>
                     </div>
                 </div>
 
@@ -506,6 +506,7 @@
         const totalQuantityElement = document.getElementById('total-quantity');
         const totalOrdersElement = document.getElementById('total-orders');
         const cancelledOrdersElement = document.getElementById('cancelled-orders');
+        const cancelledValueLabel = document.getElementById('cancelled-value-label');
         const avgCommissionLabel = document.getElementById('avg-commission-label');
         const tablePlaceholder = document.getElementById('table-placeholder');
         const channelTotalsElement = document.getElementById('channel-totals');
@@ -1192,18 +1193,33 @@
         }
 
         function calculateTotals(data) {
-            const totalCommission = data.reduce((sum, item) => sum + Number(item.commission), 0);
-            const totalQuantity = data.reduce((sum, item) => sum + Number(item.quantity), 0);
-            const totalOrders = new Set(data.map(item => item.orderId)).size;
-            const cancelledOrders = data.filter(item => String(item.orderStatus).toLowerCase().includes('cancel')).length;
+            const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const isCancelledItem = (item) => String(item.orderStatus).toLowerCase().includes('cancel');
+            const validItems = data.filter(item => !isCancelledItem(item));
+            const cancelledItems = data.filter(isCancelledItem);
 
-            totalValueElement.textContent = totalCommission.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            // Itens cancelados NÃO entram na comissão total (igual ao painel da Shopee).
+            const totalCommission = validItems.reduce((sum, item) => sum + Number(item.commission), 0);
+            const pendingCommission = validItems
+                .filter(item => String(item.orderStatus).toLowerCase().includes('pendente'))
+                .reduce((sum, item) => sum + Number(item.commission), 0);
+            const cancelledCommission = cancelledItems.reduce((sum, item) => sum + Number(item.commission), 0);
+            const totalQuantity = validItems.reduce((sum, item) => sum + Number(item.quantity), 0);
+            const totalOrders = new Set(validItems.map(item => item.orderId)).size;
+            const cancelledOrders = new Set(cancelledItems.map(item => item.orderId)).size;
+
+            totalValueElement.textContent = brl(totalCommission);
             totalQuantityElement.textContent = totalQuantity.toLocaleString('pt-BR');
             totalOrdersElement.textContent = totalOrders.toLocaleString('pt-BR');
             cancelledOrdersElement.textContent = cancelledOrders.toLocaleString('pt-BR');
+            cancelledValueLabel.textContent = cancelledCommission > 0
+                ? `${brl(cancelledCommission)} fora do total`
+                : 'Pedidos estornados';
 
             const avgComm = totalOrders > 0 ? (totalCommission / totalOrders) : 0;
-            avgCommissionLabel.textContent = `Média/pedido: ${avgComm.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+            avgCommissionLabel.textContent = pendingCommission > 0
+                ? `Concluída ${brl(totalCommission - pendingCommission)} · Pendente ${brl(pendingCommission)}`
+                : `Média/pedido: ${brl(avgComm)}`;
 
             const channelMetrics = data.reduce((acc, item) => {
                 let channel = item.channel || 'Shopee Vídeos';

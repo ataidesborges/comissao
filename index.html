@@ -1311,13 +1311,16 @@
             }).join('') : '<p class="text-slate-400">Sem comissões válidas no período.</p>';
         }
 
+        // Regra única: cancelados e "Não pago" ficam fora de todos os totais e rankings
+        // (no relatório da Shopee eles aparecem com comissão R$ 0).
+        const isUnpaidItem = (item) => /n[ãa]o pago|unpaid/i.test(String(item.orderStatus));
+        const isCancelledItem = (item) => String(item.orderStatus).toLowerCase().includes('cancel');
+        const isExcludedItem = (item) => isCancelledItem(item) || isUnpaidItem(item);
+
         function calculateTotals(data) {
             const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-            const isUnpaidItem = (item) => /n[ãa]o pago|unpaid/i.test(String(item.orderStatus));
-            const isCancelledItem = (item) => String(item.orderStatus).toLowerCase().includes('cancel');
-            const isExcluded = (item) => isCancelledItem(item) || isUnpaidItem(item);
-            const validItems = data.filter(item => !isExcluded(item));
-            const cancelledItems = data.filter(isExcluded);
+            const validItems = data.filter(item => !isExcludedItem(item));
+            const cancelledItems = data.filter(isExcludedItem);
             const unpaidOrders = new Set(data.filter(isUnpaidItem).map(item => item.orderId)).size;
 
             // Cancelados e "Não pago" NÃO entram na comissão total: no relatório
@@ -1355,7 +1358,7 @@
                 ? `Concluída ${brl(totalCommission - pendingCommission)} · Pendente ${brl(pendingCommission)}`
                 : `Média/pedido: ${brl(avgComm)}`;
 
-            const channelMetrics = data.reduce((acc, item) => {
+            const channelMetrics = validItems.reduce((acc, item) => {
                 let channel = item.channel || 'Shopee Vídeos';
                 if (String(channel).trim().toLowerCase() === 'geral') channel = 'Shopee Vídeos';
 
@@ -1384,7 +1387,8 @@
         }
 
         function renderCharts(data) {
-            const subIdMetrics = data.reduce((acc, item) => {
+            // Ranking usa só itens válidos (sem cancelados e "Não pago"), igual à Comissão total.
+            const subIdMetrics = data.filter(item => !isExcludedItem(item)).reduce((acc, item) => {
                 let subId = item.subId || 'Shopee Vídeos';
                 if (String(subId).trim().toLowerCase() === 'geral') subId = 'Shopee Vídeos';
 

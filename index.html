@@ -207,7 +207,7 @@
         </section>
 
         <section id="totals-section" class="hidden space-y-6">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-5">
                 
                 <!-- Card 1: Comissão Total -->
                 <div class="col-span-2 sm:col-span-1 glass-card p-5 rounded-3xl shadow-sm border border-slate-200/80 hover:shadow-md transition-all relative overflow-hidden group">
@@ -252,6 +252,20 @@
                     </div>
                 </div>
 
+                <!-- Card: Valor do Pedido -->
+                <div class="glass-card p-5 rounded-3xl shadow-sm border border-slate-200/80 hover:shadow-md transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Valor do Pedido</span>
+                        <div class="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        </div>
+                    </div>
+                    <div>
+                        <p id="total-order-value" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">R$ 0</p>
+                        <span id="order-value-label" class="text-[11px] text-slate-500 font-medium mt-1 inline-block">Vendas geradas</span>
+                    </div>
+                </div>
+
                 <!-- Card 4: Cancelados -->
                 <div class="glass-card p-5 rounded-3xl shadow-sm border border-slate-200/80 hover:shadow-md transition-all">
                     <div class="flex items-center justify-between mb-3">
@@ -266,6 +280,15 @@
                     </div>
                 </div>
 
+            </div>
+
+            <!-- Detalhes da comissão (igual ao painel da Shopee) -->
+            <div class="glass-card p-5 sm:p-6 rounded-3xl border border-slate-200/80">
+                <h3 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-shopee-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+                    Detalhes da Comissão
+                </h3>
+                <div id="commission-details" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs sm:text-sm"></div>
             </div>
 
             <!-- Totais por Canal de Venda -->
@@ -766,6 +789,8 @@
                 ${table('Por status do pedido', diag.porStatusPedido)}
                 ${table('Por status do item', diag.porStatusItem)}
                 ${table('Por situação de fraude', diag.porFraude)}
+                ${table('Por canal (channelType)', diag.porCanal)}
+                ${table('Por atribuição (attributionType)', diag.porAtribuicao)}
                 <p class="text-slate-500">Itens com taxa descontada: ${diag.itensComTaxa} · Repetidos removidos: ${diag.duplicatesRemoved}${diag.camposIndisponiveis?.length ? ` · Campos indisponíveis: ${esc(diag.camposIndisponiveis.join(', '))}` : ''}</p>`;
             box.classList.remove('hidden');
         }
@@ -895,7 +920,10 @@
                     'Canal': channelFormatted,
                     'Qtd': Number(node.itemQty || node.quantity || node.item_qty || 1),
                     'Comissão líquida do afiliado(R$)': Number(node.totalCommission || node.commission || node.itemTotalCommission || 0),
-                    'Status do Pedido': mapStatus(node.orderStatus || node.order_status)
+                    'Status do Pedido': mapStatus(node.orderStatus || node.order_status),
+                    'Canal original': rawChannel || '',
+                    'Tipo de atribuição': node.attributionType || '',
+                    'Valor de Compra(R$)': Number(node.orderValue || 0)
                 };
             });
 
@@ -1079,6 +1107,30 @@
             processData(sampleData, "Exemplo Carregado");
         }
 
+        // Aceita número (35.99) ou texto ("35.99", "R$ 1.234,56").
+        function parseMoney(value) {
+            if (typeof value === 'number') return value;
+            let s = String(value ?? '').replace(/R\$/g, '').trim();
+            if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+            const n = parseFloat(s);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        // Agrupa o canal do jeito do painel da Shopee: Shopee Vídeo / Shopee Live / Redes sociais.
+        function commissionGroup(rawChannel) {
+            const c = String(rawChannel || '').toLowerCase();
+            if (c.includes('video') || c.includes('vídeo')) return 'Shopee Vídeo';
+            if (c.includes('live')) return 'Shopee Live';
+            return 'Redes sociais';
+        }
+
+        function attributionLabel(attribution) {
+            const a = String(attribution || '').toLowerCase();
+            if (a.includes('mesma') || a.includes('same')) return 'Pedido na mesma loja';
+            if (a.includes('diferente') || a.includes('diff') || a.includes('other')) return 'Pedido em loja diferente';
+            return 'Outros';
+        }
+
         function processData(data, badgeText = "Dados Carregados") {
             if (!data || data.length === 0) {
                 showNotification('Nenhum registro encontrado para exibição.', "error");
@@ -1108,8 +1160,11 @@
                 }
                 const commission = Number(rawComm) || 0;
                 const orderStatus = item['Status do Pedido'] || item['Status'] || item['orderStatus'] || 'Concluído';
+                const rawChannel = String(item['Canal original'] ?? item['Canal'] ?? item['channel'] ?? '');
+                const attribution = String(item['Tipo de atribuição'] ?? item['attributionType'] ?? '');
+                const orderValue = parseMoney(item['Valor de Compra(R$)'] ?? item['orderValue'] ?? 0);
 
-                return { orderId, orderDate, clickDate, subId, channel, quantity, commission, orderStatus };
+                return { orderId, orderDate, clickDate, subId, channel, rawChannel, attribution, quantity, commission, orderValue, orderStatus };
             });
 
             filteredDataStore = [...commissionDataStore];
@@ -1222,6 +1277,40 @@
             nextPageBtn.disabled = endIdx >= filteredDataStore.length;
         }
 
+        // Caixa "Detalhes da comissão": Redes sociais / Shopee Vídeo, separado por tipo de atribuição.
+        function renderCommissionDetails(validItems) {
+            const container = document.getElementById('commission-details');
+            const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const groups = {};
+            for (const item of validItems) {
+                const g = (groups[commissionGroup(item.rawChannel)] ||= { total: 0, orders: new Set(), byAttr: {} });
+                const value = Number(item.commission) || 0;
+                g.total += value;
+                g.orders.add(item.orderId);
+                const label = attributionLabel(item.attribution);
+                g.byAttr[label] = (g.byAttr[label] || 0) + value;
+            }
+            const order = ['Redes sociais', 'Shopee Vídeo', 'Shopee Live'];
+            const names = Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+            const icons = { 'Redes sociais': '🌐', 'Shopee Vídeo': '▶️', 'Shopee Live': '🔴' };
+            container.innerHTML = names.length ? names.map((name) => {
+                const g = groups[name];
+                const attrs = Object.entries(g.byAttr)
+                    .filter(([label]) => label !== 'Outros' || Object.keys(g.byAttr).length > 1)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([label, v]) => `<div class="flex justify-between text-[11px] text-slate-500"><span>${label}</span><span>${brl(v)}</span></div>`)
+                    .join('');
+                return `<div class="bg-white/90 p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">${icons[name] || ''} ${name}</span>
+                        <span class="font-extrabold text-slate-900">${brl(g.total)}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400">${g.orders.size} pedidos</div>
+                    ${attrs}
+                </div>`;
+            }).join('') : '<p class="text-slate-400">Sem comissões válidas no período.</p>';
+        }
+
         function calculateTotals(data) {
             const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
             const isUnpaidItem = (item) => /n[ãa]o pago|unpaid/i.test(String(item.orderStatus));
@@ -1250,6 +1339,16 @@
             cancelledValueLabel.textContent = cancelledCommission > 0
                 ? `${brl(cancelledCommission)} fora do total${unpaidText}`
                 : `Pedidos estornados${unpaidText}`;
+
+            // Valor do pedido: soma do "Valor de Compra" dos itens válidos.
+            const totalOrderValue = validItems.reduce((sum, item) => sum + (Number(item.orderValue) || 0), 0);
+            document.getElementById('total-order-value').textContent = totalOrderValue >= 10000
+                ? `R$ ${(totalOrderValue / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
+                : brl(totalOrderValue);
+            document.getElementById('order-value-label').textContent = totalOrderValue >= 10000
+                ? brl(totalOrderValue)
+                : 'Vendas geradas';
+            renderCommissionDetails(validItems);
 
             const avgComm = totalOrders > 0 ? (totalCommission / totalOrders) : 0;
             avgCommissionLabel.textContent = pendingCommission > 0

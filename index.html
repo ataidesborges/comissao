@@ -189,6 +189,11 @@
                     </div>
 
                     <p id="file-name" class="text-xs font-semibold text-slate-500 truncate px-4 min-h-[18px]">Nenhuma fonte de dados conectada</p>
+
+                    <details id="api-details" class="hidden max-w-xl mx-auto text-left text-xs">
+                        <summary class="cursor-pointer text-center font-semibold text-shopee-600 hover:underline">Ver detalhes da API (para conferir com o relatório)</summary>
+                        <div id="api-details-body" class="mt-2 bg-white border border-slate-200 rounded-2xl p-3 space-y-2 text-slate-700"></div>
+                    </details>
                 </div>
             </div>
             
@@ -717,6 +722,7 @@
                 else localStorage.removeItem(PASSWORD_STORAGE_KEY);
 
                 const nodes = result.nodes || [];
+                renderApiDetails(result.diagnostics);
                 const updatedAt = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
                 parseShopeeNodesToDataStore(nodes, `API Shopee · ${period.label} · atualizado ${updatedAt}`);
                 statusBadge.classList.remove('hidden');
@@ -739,6 +745,29 @@
                 periodApply.disabled = false;
                 periodApply.classList.remove('opacity-60');
             }
+        }
+
+        // Mostra o que a API devolveu, separado por status, para comparar com o CSV.
+        function renderApiDetails(diag) {
+            const box = document.getElementById('api-details');
+            const body = document.getElementById('api-details-body');
+            if (!diag) { box.classList.add('hidden'); return; }
+            const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const table = (title, bucket) => {
+                const entries = Object.entries(bucket || {}).sort((a, b) => b[1].comissao - a[1].comissao);
+                if (!entries.length) return '';
+                return `<div><p class="font-bold text-slate-800">${title}</p><table class="w-full">
+                    ${entries.map(([name, v]) => `<tr><td class="py-0.5">${esc(name)}</td><td class="text-right">${v.itens} itens</td><td class="text-right font-semibold">${brl(v.comissao)}</td></tr>`).join('')}
+                </table></div>`;
+            };
+            body.innerHTML = `
+                <p>Conversões recebidas: <strong>${diag.conversoes}</strong> · Soma bruta (totalCommission): <strong>${brl(diag.somaTotalCommission)}</strong> · Soma líquida (netCommission): <strong>${brl(diag.somaNetCommission)}</strong></p>
+                ${table('Por status do pedido', diag.porStatusPedido)}
+                ${table('Por status do item', diag.porStatusItem)}
+                ${table('Por situação de fraude', diag.porFraude)}
+                <p class="text-slate-500">Itens com taxa descontada: ${diag.itensComTaxa} · Repetidos removidos: ${diag.duplicatesRemoved}${diag.camposIndisponiveis?.length ? ` · Campos indisponíveis: ${esc(diag.camposIndisponiveis.join(', '))}` : ''}</p>`;
+            box.classList.remove('hidden');
         }
 
         function handleShopeeApiSync(e) {

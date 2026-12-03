@@ -2,7 +2,7 @@
 // Corpo: { "startDate": "2026-12-02", "endDate": "2026-12-02" } ou { "days": 30 }
 // Cabeçalho: x-dashboard-password
 const { checkPassword, getCredentials } = require('../../lib/auth');
-const { fetchConversions, toDashboardRows } = require('../../lib/shopee');
+const { fetchConversions, buildDiagnostics } = require('../../lib/shopee');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -21,10 +21,11 @@ module.exports = async (req, res) => {
     const result = await fetchConversions({
       appId, secret, days: body.days, startDate: body.startDate, endDate: body.endDate,
     });
-    const nodes = toDashboardRows(result.nodes);
+    const { rows: nodes, diag } = buildDiagnostics(result.nodes, result.droppedFields);
     return res.status(200).json({
       ok: true,
       nodes,
+      diagnostics: diag,
       count: nodes.length,
       conversions: result.nodes.length,
       period: {

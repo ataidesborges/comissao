@@ -192,12 +192,7 @@
 
                     <details id="api-details" class="hidden max-w-xl mx-auto text-left text-xs">
                         <summary class="cursor-pointer text-center font-semibold text-shopee-600 hover:underline">Ver detalhes da API (para conferir com o relatório)</summary>
-                        <div id="api-details-body" class="mt-2 bg-white border border-slate-200 rounded-2xl p-3 space-y-2 text-slate-700"></div>
-                        <div class="mt-2 bg-white border border-slate-200 rounded-2xl p-3 space-y-2 text-slate-700">
-                            <button type="button" id="check-queries-btn" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-all">Verificar o que a API oferece (cliques?)</button>
-                            <div id="queries-result" class="text-[11px]"></div>
-                        </div>
-                    </details>
+                        <div id="api-details-body" class="mt-2 bg-white border border-slate-200 rounded-2xl p-3 space-y-2 text-slate-700"></div>                    </details>
                 </div>
             </div>
             
@@ -798,30 +793,6 @@
                 <p class="text-slate-500">Itens com taxa descontada: ${diag.itensComTaxa} · Repetidos removidos: ${diag.duplicatesRemoved}${diag.camposIndisponiveis?.length ? ` · Campos indisponíveis: ${esc(diag.camposIndisponiveis.join(', '))}` : ''}</p>`;
             box.classList.remove('hidden');
         }
-
-        // Lista as consultas da API de Afiliados para ver se existe relatório de cliques.
-        async function checkAvailableQueries() {
-            const out = document.getElementById('queries-result');
-            const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-            out.textContent = 'Consultando a Shopee...';
-            try {
-                const response = await fetch('api/shopee/schema', {
-                    method: 'POST',
-                    headers: { 'x-dashboard-password': dashboardPasswordInput.value }
-                });
-                const result = await response.json().catch(() => ({}));
-                if (!response.ok || !result.ok) throw new Error(result.error || `Servidor respondeu ${response.status}.`);
-                const verdict = result.clickQueries.length
-                    ? `<p class="font-bold text-emerald-700">✅ Encontrei consulta com cliques: ${esc(result.clickQueries.map(q => q.name).join(', '))}</p>`
-                    : '<p class="font-bold text-red-600">❌ A API desta conta não tem consulta de cliques.</p>';
-                out.innerHTML = verdict + '<p class="font-bold text-slate-800 mt-2">Consultas disponíveis:</p><ul class="list-disc pl-4">' +
-                    result.queries.map(q => `<li><strong>${esc(q.name)}</strong>${q.args.length ? ` (${esc(q.args.join(', '))})` : ''}</li>`).join('') +
-                    '</ul>';
-            } catch (err) {
-                out.innerHTML = `<p class="text-red-600">Não foi possível consultar: ${esc(err.message)}</p>`;
-            }
-        }
-        document.getElementById('check-queries-btn').addEventListener('click', checkAvailableQueries);
 
         function handleShopeeApiSync(e) {
             e.preventDefault();

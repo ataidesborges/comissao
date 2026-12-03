@@ -16,7 +16,6 @@ if (fs.existsSync(envPath)) {
 const routes = {
   '/api/shopee/status': require('./api/shopee/status'),
   '/api/shopee/sync': require('./api/shopee/sync'),
-  '/api/shopee/schema': require('./api/shopee/schema'),
 };
 
 const server = http.createServer(async (req, res) => {

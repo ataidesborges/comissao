@@ -53,6 +53,11 @@
             border: 1px solid rgba(226, 232, 240, 0.8);
         }
 
+        /* No celular, campos com letra menor que 16px fazem o iPhone dar zoom ao tocar */
+        @media (max-width: 639px) {
+            input[type="text"], input[type="password"], input[type="date"], input[type="search"], select, textarea { font-size: 16px !important; }
+        }
+
         .sortable {
             cursor: pointer;
             user-select: none;
@@ -421,7 +426,16 @@
                 </div>
             </div>
 
-            <div id="table-wrapper" class="overflow-x-auto custom-scrollbar rounded-3xl border border-slate-200/80 shadow-sm bg-white">
+            <div id="orders-view">
+            <div id="order-cards-wrap" class="sm:hidden space-y-2 scroll-mt-24">
+                <div class="flex items-center gap-2 px-1 text-xs">
+                    <span class="text-slate-500 font-medium">Ordenar:</span>
+                    <button type="button" data-sort="commission" class="mobile-sort bg-white border border-slate-300 rounded-full px-3 py-1.5 font-semibold text-slate-700">Comissão<span class="sort-icon" data-col="commission"></span></button>
+                    <button type="button" data-sort="quantity" class="mobile-sort bg-white border border-slate-300 rounded-full px-3 py-1.5 font-semibold text-slate-700">Itens<span class="sort-icon" data-col="quantity"></span></button>
+                </div>
+                <div id="order-cards" class="rounded-3xl border border-slate-200/80 shadow-sm bg-white divide-y divide-slate-100 overflow-hidden"></div>
+            </div>
+            <div id="table-wrapper" class="hidden sm:block overflow-x-auto custom-scrollbar rounded-3xl border border-slate-200/80 shadow-sm bg-white">
                 <table class="w-full text-left border-collapse min-w-[700px]">
                     <thead class="bg-slate-900 text-white text-[11px] uppercase tracking-wider font-semibold">
                         <tr>
@@ -436,6 +450,7 @@
                     </thead>
                     <tbody id="table-body" class="divide-y divide-slate-100 text-xs text-slate-700"></tbody>
                 </table>
+            </div>
             </div>
 
             <div id="pagination-controls" class="flex items-center justify-between px-2 text-xs">
@@ -669,8 +684,11 @@
         demoShopeeBtn.addEventListener('click', simulateShopeeSync);
         importJsonBtn.addEventListener('click', handleShopeeJsonImport);
 
-        prevPageBtn.addEventListener('click', () => { if(currentPage > 1) { currentPage--; renderTablePage(); } });
-        nextPageBtn.addEventListener('click', () => { if(currentPage * pageSize < filteredDataStore.length) { currentPage++; renderTablePage(); } });
+        // No celular, ao trocar de página volta para o começo da lista
+        const scrollOrdersIntoView = () => { if (window.innerWidth < 640) document.getElementById('order-cards-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+        prevPageBtn.addEventListener('click', () => { if(currentPage > 1) { currentPage--; renderTablePage(); scrollOrdersIntoView(); } });
+        nextPageBtn.addEventListener('click', () => { if(currentPage * pageSize < filteredDataStore.length) { currentPage++; renderTablePage(); scrollOrdersIntoView(); } });
+        document.querySelectorAll('.mobile-sort').forEach(btn => btn.addEventListener('click', () => sortTableBy(btn.dataset.sort)));
 
         // Drag and Drop
         dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
@@ -1029,9 +1047,10 @@
         }
 
         function toggleTableVisibility() {
-            tableWrapper.classList.toggle('hidden');
+            const ordersView = document.getElementById('orders-view');
+            ordersView.classList.toggle('hidden');
             document.getElementById('pagination-controls').classList.toggle('hidden');
-            toggleTableBtn.textContent = tableWrapper.classList.contains('hidden') ? 'Mostrar Tabela' : 'Ocultar Tabela';
+            toggleTableBtn.textContent = ordersView.classList.contains('hidden') ? 'Mostrar' : 'Ocultar';
         }
 
         function toggleChartsVisibility() {
@@ -1239,9 +1258,16 @@
         function updateSortIcons() {
             document.getElementById('icon-quantity').textContent = '';
             document.getElementById('icon-commission').textContent = '';
+            document.querySelectorAll('.sort-icon').forEach(el => { el.textContent = ''; });
+            document.querySelectorAll('.mobile-sort').forEach(b => b.classList.remove('border-orange-400', 'text-orange-600'));
             if (sortState.column) {
-                const iconElement = document.getElementById(`icon-${sortState.column}`);
-                iconElement.textContent = sortState.direction === 'desc' ? ' ▼' : ' ▲';
+                const arrow = sortState.direction === 'desc' ? ' ▼' : ' ▲';
+                document.getElementById(`icon-${sortState.column}`).textContent = arrow;
+                const mobileIcon = document.querySelector(`.sort-icon[data-col="${sortState.column}"]`);
+                if (mobileIcon) {
+                    mobileIcon.textContent = arrow;
+                    mobileIcon.parentElement.classList.add('border-orange-400', 'text-orange-600');
+                }
             }
         }
 
@@ -1250,6 +1276,17 @@
             const date = new Date(dateString);
             if (isNaN(date.getTime())) return dateString;
             return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatShortDate(dateString) {
+            if (!dateString || dateString === 'N/A') return '';
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) return String(dateString);
+            return date.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+        }
+
+        function escapeHtml(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
         function updateDisplay(data) {
@@ -1263,6 +1300,8 @@
 
         function renderTablePage() {
             tableBody.innerHTML = '';
+            const orderCards = document.getElementById('order-cards');
+            orderCards.innerHTML = '';
             const isOrderIdHidden = document.querySelector('th.order-id-col').classList.contains('hidden');
 
             const startIdx = (currentPage - 1) * pageSize;
@@ -1271,6 +1310,7 @@
 
             if (filteredDataStore.length === 0) {
                 tableBody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-medium">Nenhum pedido encontrado.</td></tr>`;
+                orderCards.innerHTML = '<p class="py-8 text-center text-xs text-slate-400 font-medium">Nenhum pedido encontrado.</p>';
                 paginationInfo.textContent = '0 registros';
                 prevPageBtn.disabled = true;
                 nextPageBtn.disabled = true;
@@ -1293,6 +1333,24 @@
                     <td class="py-3.5 px-5 text-right font-extrabold ${isCancelled ? 'text-red-500 line-through' : 'text-emerald-600'}">${formattedCommission}</td>
                 `;
                 tableBody.appendChild(row);
+
+                const card = document.createElement('div');
+                card.className = 'flex items-start justify-between gap-3 px-4 py-3';
+                const qty = Number(item.quantity) || 0;
+                card.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <p class="font-bold text-sm text-slate-900 break-words">${escapeHtml(item.subId)}</p>
+                        <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                            <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold border border-slate-200">${escapeHtml(item.channel)}</span>
+                            <span>${formatShortDate(item.orderDate)}</span>
+                        </p>
+                        <p class="order-id-col ${isOrderIdHidden ? 'hidden' : ''} mt-1 font-mono text-[11px] text-slate-500 break-all">ID ${escapeHtml(item.orderId)}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="font-extrabold text-sm ${isCancelled ? 'text-red-500 line-through' : 'text-emerald-600'}">${formattedCommission}</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${qty} ${qty === 1 ? 'item' : 'itens'}</p>
+                    </div>`;
+                orderCards.appendChild(card);
             });
 
             paginationInfo.textContent = `Página ${currentPage} de ${Math.ceil(filteredDataStore.length / pageSize)} (${filteredDataStore.length} totais)`;

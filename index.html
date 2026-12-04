@@ -197,6 +197,7 @@
                             <option value="30" selected>Últimos 30 dias</option>
                             <option value="60">Últimos 60 dias</option>
                             <option value="90">Últimos 90 dias</option>
+                            <optgroup id="period-months" label="Por mês"></optgroup>
                             <option value="day">Escolher um dia...</option>
                             <option value="range">Escolher período (de / até)...</option>
                         </select>
@@ -852,6 +853,16 @@
                 const y = brDate(-1);
                 return { startDate: y, endDate: y, label: `ontem (${fmtBr(y)})` };
             }
+            if (preset.startsWith('month-')) {
+                // Mês inteiro; o mês atual vai até hoje.
+                const [y, m] = preset.slice(6).split('-').map(Number);
+                const first = `${y}-${String(m).padStart(2, '0')}-01`;
+                const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+                const last = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+                const endDate = last > today ? today : last;
+                const option = periodPreset.querySelector(`option[value="${preset}"]`);
+                return { startDate: first, endDate, label: option ? option.textContent.toLowerCase() : `${fmtBr(first)} a ${fmtBr(endDate)}` };
+            }
             if (preset === 'day') {
                 if (!periodDay.value) return { error: 'Escolha o dia.' };
                 return { startDate: periodDay.value, endDate: periodDay.value, label: `dia ${fmtBr(periodDay.value)}` };
@@ -888,7 +899,24 @@
             }));
         }
 
+        // Lista o mês atual e os 3 anteriores no grupo "Por mês".
+        function fillMonthOptions() {
+            const group = document.getElementById('period-months');
+            if (!group || group.children.length) return;
+            const [y, m] = brDate(0).split('-').map(Number);
+            for (let i = 0; i < 4; i += 1) {
+                const d = new Date(Date.UTC(y, m - 1 - i, 1));
+                const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+                const name = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+                const option = document.createElement('option');
+                option.value = `month-${key}`;
+                option.textContent = name.charAt(0).toUpperCase() + name.slice(1) + (i === 0 ? ' (até hoje)' : '');
+                group.appendChild(option);
+            }
+        }
+
         function restorePeriod() {
+            fillMonthOptions();
             try {
                 const saved = JSON.parse(localStorage.getItem(PERIOD_STORAGE_KEY) || 'null');
                 if (saved?.preset && periodPreset.querySelector(`option[value="${saved.preset}"]`)) {

@@ -289,6 +289,7 @@
                     <div>
                         <p id="total-order-value" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">R$ 0</p>
                         <span id="order-value-label" class="text-[11px] text-slate-500 font-medium mt-1 inline-block">Vendas geradas</span>
+                        <div id="order-value-breakdown" class="mt-2 pt-2 border-t border-slate-100 space-y-1 text-[11px] empty:hidden"></div>
                     </div>
                 </div>
 
@@ -1435,6 +1436,16 @@
             document.getElementById('order-value-label').textContent = totalOrderValue >= 10000
                 ? brl(totalOrderValue)
                 : 'Vendas geradas';
+            // Valor do pedido separado por canal (Redes sociais / Shopee Vídeo / Shopee Live).
+            const valueByGroup = {};
+            for (const item of validItems) {
+                const g = commissionGroup(item.rawChannel);
+                valueByGroup[g] = (valueByGroup[g] || 0) + (Number(item.orderValue) || 0);
+            }
+            document.getElementById('order-value-breakdown').innerHTML = ['Redes sociais', 'Shopee Vídeo', 'Shopee Live']
+                .filter(g => valueByGroup[g] > 0)
+                .map(g => `<div class="flex items-baseline justify-between gap-2"><span class="text-slate-500 font-medium">${g}</span><span class="font-bold text-slate-800 whitespace-nowrap">${brl(valueByGroup[g])}</span></div>`)
+                .join('');
             renderCommissionDetails(validItems);
 
             const avgComm = totalOrders > 0 ? (totalCommission / totalOrders) : 0;
